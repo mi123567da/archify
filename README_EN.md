@@ -86,6 +86,8 @@ Then continue: “Add authentication”, “Highlight the cache-miss path”, or
 
 Not every answer is one diagram. Ask your agent to answer as a page and Archify builds an **explainer**: the conclusion first, then one panel per question, with tables, steps, charts, code and validated diagrams.
 
+[本版修复说明 · 图表中的长编号](./README.zh-CN.md)
+
 [![An explainer page: the answer first, then steps beside the sequence diagram they walk through](docs/assets/explainer-tls-en.png)](https://archify.si/cases/explainer/tls-first-visit.html)
 
 - **Conclusion first.** The answer and its reasons lead; every panel takes one question.
