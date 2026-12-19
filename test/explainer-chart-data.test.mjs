@@ -6,7 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'parse5';
-import { chartFromData } from '../archify/explainer/charts.mjs';
+import { chartFromData, compileExplainerChart } from '../archify/explainer/charts.mjs';
 
 const cli = fileURLToPath(new URL('../archify/bin/archify.mjs', import.meta.url));
 
@@ -39,6 +39,32 @@ test('Showcase rejects rounded integers and nonzero underflow in CSV and JSON', 
     if (textCells) expected.push('1234.5');
     assert.ok(plot(cells, 'showcase').text.includes(`[${expected.join(', ')}]`));
   }
+});
+
+// Modified to cover JSON category IDs that round to the same JavaScript number.
+test('Showcase keeps adjacent large JSON labels distinct on the axis and in pie legends', () => {
+  const bytes = Buffer.from('[{"id":9007199254740992,"n":2},{"id":9007199254740993,"n":3}]');
+  const plot = (kind, quality) => chartFromData(bytes, 'rows.json', { kind, x: 'id', y: ['n'] }, { quality });
+  for (const kind of ['bar', 'line', 'pie']) {
+    const chart = plot(kind, 'showcase');
+    assert.ifError(chart.error);
+    const { svg } = compileExplainerChart(chart.text);
+    const labels = chartText(`<figure class="chart">${svg}</figure>`);
+    includesLabels(labels, kind === 'pie'
+      ? ['9007199254740992 · 2 (40%)', '9007199254740993 · 3 (60%)']
+      : ['9007199254740992', '9007199254740993']);
+  }
+  assert.ok(plot('bar', 'standard').text.includes('x-axis ["9007199254740992", "9007199254740992"]'));
+});
+
+test('Showcase preserves only large numeric labels from the final JSON fields', () => {
+  const bytes = Buffer.from(`[
+    {"id":9007199254740993,"\\u0069d":"0009007199254740993","n":1},
+    {"id":1,"\\u0069d":-9.007199254740993e15,"nested":{"id":2},"n":2},
+    {"id":1000000000000000128,"n":3},{"id":1.50,"n":4},{"id":0e2,"n":5}
+  ]`);
+  const chart = chartFromData(bytes, 'rows.json', { kind: 'bar', x: 'id', y: ['n'] }, { quality: 'showcase' });
+  assert.ok(chart.text.includes('x-axis ["0009007199254740993", "-9.007199254740993e15", "1000000000000000128", "1.5", "0"]'));
 });
 
 test('Showcase reads escaped JSON keys and uses only the final top-level value in each row', () => {

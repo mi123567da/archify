@@ -723,7 +723,13 @@ export function chartFromData(bytes, filePath, { kind, x, y, unit, orientation, 
     if (blank(rows[bad][column])) return { error: `Column "${column}" is empty in data row ${bad + 1}. A blank is missing data, not zero: fill in the value, or leave the row out and say so in the caption.` };
     return { error: `Column "${column}" has a non-numeric value in data row ${bad + 1}: ${rows[bad][column]}.` };
   }
-  const labels = rows.map((row, index) => dataLabel(row[x], `Label column ${JSON.stringify(x)}, data row ${index + 1}`));
+  const labels = rows.map((row, index) => {
+    // Modified: keep large JSON IDs as written. Parsing or stringifying a Number can round them.
+    const value = row[x];
+    const token = numberTokens?.[index].get(x);
+    const label = token !== undefined && Number.isInteger(value) && !Number.isSafeInteger(value) ? token : value;
+    return dataLabel(label, `Label column ${JSON.stringify(x)}, data row ${index + 1}`);
+  });
   const invalidLabel = labels.find(label => label.error);
   if (invalidLabel) return invalidLabel;
   if (kind === 'pie' && quality === 'showcase') {
